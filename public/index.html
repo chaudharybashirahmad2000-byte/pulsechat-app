@@ -89,4 +89,21 @@ document.getElementById("form").onsubmit=e=>{
   quote=null;document.getElementById("replyBar").style.display="none";inEl.value="";
 };
 renderChats();connect();
-</script></body></html>
+</script><script>
+(function(){
+  const NK="pulsechat_my_number_v1", DK="pulsechat_name_v1";
+  const pEl=document.getElementById("myPhone"), nEl=document.getElementById("me");
+  if(pEl && !pEl.value.trim()){
+    let saved=localStorage.getItem(NK);
+    if(!saved){ saved="+990"+String(Math.floor(1000000+Math.random()*9000000)); localStorage.setItem(NK,saved); }
+    pEl.value=saved;
+    pEl.addEventListener("change",()=>localStorage.setItem(NK,pEl.value.trim()));
+  }
+  if(nEl){
+    const dn=localStorage.getItem(DK);
+    if(dn && nEl.value==="Guest") nEl.value=dn;
+    nEl.addEventListener("change",()=>localStorage.setItem(DK,nEl.value.trim()));
+  }
+})();
+</script>
+</body></html>
