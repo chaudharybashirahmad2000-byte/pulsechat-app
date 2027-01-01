@@ -5,12 +5,11 @@ const makeDmKey=(a,b)=>"dm:"+[cleanNum(a),cleanNum(b)].filter(Boolean).sort().jo
 const cleanGroup=(g)=>"grp:"+String(g||"").toLowerCase().replace(/[^a-z0-9-_]/g,"").slice(0,28);
 
 function localAiReply(prompt){
-  const q=String(prompt||"").trim();
-  const l=q.toLowerCase();
-  if(!q)return"Ask me anything — study help, drafting messages, or planning your next step.";
-  if(l.includes("bece")||l.includes("math")||l.includes("science"))return"Break that topic into 3 short steps: (1) write the formula or rule, (2) solve one simple example, (3) test yourself without notes.";
-  if(l.includes("apk")||l.includes("render"))return"Keep your Render URL on HTTPS, test audio/video calls on two devices, and add persistent storage before wide APK sharing.";
-  return"Pulse AI note: For \""+q.slice(0,140)+"\", start with the simplest working version, verify it on two devices, then refine.";
+  const q=String(prompt||"").trim(),l=q.toLowerCase();
+  if(!q)return"Ask me anything — study notes, message drafts, or app ideas.";
+  if(l.includes("bece")||l.includes("math")||l.includes("science"))return"Try 3 steps: (1) state the rule or formula, (2) solve one clear example, (3) check your answer.";
+  if(l.includes("apk")||l.includes("a32")||l.includes("render"))return"Test DMs with both devices registered on their own numbers, verify HTTPS/WSS, and add FCM push before wide APK release.";
+  return"Pulse AI: For \""+q.slice(0,140)+"\", test with two distinct numbers first and watch the incoming banner.";
 }
 
 const server=http.createServer(async(req,res)=>{
@@ -38,29 +37,40 @@ const server=http.createServer(async(req,res)=>{
 
 const wss=new WebSocketServer({server});
 const sendRoom=(r,p,skipWs=null)=>{const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c!==skipWs&&c.readyState===1&&c.room===r)c.send(raw);});};
+const sendToPhone=(phone,p)=>{const d=cleanNum(phone);if(!d)return;const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c.readyState===1&&c.phone===d)c.send(raw);});};
 const roomCount=(r)=>[...wss.clients].filter(c=>c.readyState===1&&c.room===r).length;
 
 wss.on("connection",ws=>{
-  ws.room="ai";
+  ws.room="ai";ws.phone="";
   ws.on("message",b=>{
     let m;try{m=JSON.parse(b.toString());}catch{return;}
-    if(m.type==="join"){
+    if(m.type==="register"){
       ws.phone=cleanNum(m.phone);
+      ws.user=String(m.user||ws.phone||"Guest").trim().slice(0,24)||"Guest";
+    }else if(m.type==="join"){
+      ws.phone=cleanNum(m.phone)||ws.phone;
+      ws.user=String(m.user||ws.phone||"Guest").trim().slice(0,24)||"Guest";
       if(m.mode==="dm"&&ws.phone&&cleanNum(m.target))ws.room=makeDmKey(ws.phone,m.target);
       else if(m.mode==="group"&&cleanGroup(m.room))ws.room=cleanGroup(m.room);
       else ws.room="ai";
-      ws.user=String(m.user||ws.phone||"Guest").trim().slice(0,24)||"Guest";
       ws.send(JSON.stringify({type:"history",room:ws.room,online:roomCount(ws.room),messages:history[ws.room]||[]}));
       sendRoom(ws.room,{type:"presence",room:ws.room,online:roomCount(ws.room)});
     }else if(m.type==="typing"){
       sendRoom(ws.room,{type:"typing",room:ws.room,user:String(m.user||ws.phone||"Someone").slice(0,24)},ws);
     }else if(m.type==="signal"){
       sendRoom(ws.room,{type:"signal",from:ws.phone||ws.user||"peer",data:m.data},ws);
+      if(m.targetPhone)sendToPhone(m.targetPhone,{type:"incoming_call",fromPhone:ws.phone,fromName:ws.user,video:!!m.video});
     }else if(m.type==="message"){
-      const r=ws.room,t=String(m.text||"").trim();if(!t)return;
-      const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),sender:String(m.sender||ws.phone||"Guest").trim().slice(0,24)||"Guest",phone:ws.phone||"",text:t.slice(0,2000),quote:m.quote||null,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),rx:{}};
+      const t=String(m.text||"").trim();if(!t)return;
+      const senderPhone=cleanNum(m.senderPhone||ws.phone);
+      const targetPhone=cleanNum(m.targetPhone);
+      const r=(m.mode==="dm"&&senderPhone&&targetPhone)?makeDmKey(senderPhone,targetPhone):ws.room;
+      const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),sender:String(m.sender||senderPhone||"Guest").trim().slice(0,24)||"Guest",phone:senderPhone,text:t.slice(0,2000),quote:m.quote||null,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),rx:{}};
       history[r]=history[r]||[];history[r].push(entry);if(history[r].length>200)history[r].shift();
       sendRoom(r,{type:"message",room:r,entry});
+      if(m.mode==="dm"&&targetPhone&&targetPhone!==senderPhone){
+        sendToPhone(targetPhone,{type:"incoming_dm",room:r,fromPhone:senderPhone,fromName:entry.sender,entry});
+      }
     }else if(m.type==="react"){
       const r=ws.room,it=(history[r]||[]).find(x=>x.id===m.id);if(!it)return;
       it.rx[m.emoji]=(it.rx[m.emoji]||0)+1;

@@ -1,36 +1,75 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PulseChat</title>
-<style>:root{--bg:#0b141a;--panel:#111b21;--hdr:#202c33;--mine:#005c4b;--theirs:#202c33;--accent:#00a884;--text:#e9edef;--muted:#8696a0;--line:#222e35}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;overflow:hidden}.app{display:grid;grid-template-columns:320px 1fr;width:100%;height:100%}.sidebar{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:var(--hdr);border-bottom:1px solid var(--line)}.bar input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:0;background:var(--panel);color:var(--text);font-size:15px}.box{display:flex;flex-direction:column;gap:6px;padding:10px;border-bottom:1px solid var(--line)}.row{display:flex;gap:6px}.box input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b141a;color:var(--text);font-size:14px}.box button,.call-btn{padding:8px 11px;border:0;border-radius:8px;background:var(--accent);color:#0b141a;font-weight:700;cursor:pointer}.call-btn.hang{background:#ea4335;color:#fff}.chats{overflow:auto;flex:1}.chat{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;align-items:center}.chat.active,.chat:hover{background:#2a3942}.pane{display:flex;flex-direction:column;min-height:0}.msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}.msg{max-width:min(560px,84%);padding:8px 12px;border-radius:10px;background:var(--theirs)}.msg.mine{align-self:flex-end;background:var(--mine)}.who{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:2px}.quote{font-size:12px;padding:5px 8px;border-left:3px solid var(--accent);background:rgba(0,0,0,.22);border-radius:6px;margin-bottom:5px}.meta{font-size:11px;color:var(--muted);display:flex;justify-content:flex-end;gap:6px;margin-top:4px}.rx-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.rx-btn{border:0;border-radius:999px;background:rgba(0,0,0,.25);color:var(--text);font-size:12px;padding:2px 7px;cursor:pointer}.reply{display:none;justify-content:space-between;align-items:center;padding:8px 14px;background:var(--hdr);font-size:13px}.call-stage{display:none;gap:8px;padding:10px;background:#0b141a;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}.call-stage video{width:190px;height:120px;background:#000;border-radius:8px;object-fit:cover}.composer{display:flex;gap:8px;padding:10px 12px;background:var(--hdr)}.composer input{flex:1;padding:11px 14px;border-radius:22px;border:0;background:#2a3942;color:var(--text);font-size:16px}.composer button{padding:0 18px;border-radius:22px;border:0;background:var(--accent);color:#0b141a;font-weight:800;cursor:pointer}#backBtn{display:none;background:none;border:0;color:var(--text);font-size:18px;cursor:pointer}@media(max-width:760px){.app{grid-template-columns:1fr}body.in-chat .sidebar{display:none}body:not(.in-chat) .pane{display:none}body.in-chat #backBtn{display:inline-block}}</style></head>
-<body><div class="app"><aside class="sidebar"><div class="bar"><strong>PulseChat</strong><input id="me" placeholder="Your name" value="Guest"></div><div class="box"><input id="myPhone" placeholder="Your number (e.g. +23276123456)"><div class="row"><input id="targetPhone" placeholder="Chat with number"><button id="dmBtn" type="button">Chat</button></div><div class="row"><input id="groupInput" placeholder="Group name or code"><button id="createGrpBtn" type="button">Make Group</button><button id="joinGrpBtn" type="button">Join</button></div><div class="row"><input id="contactLabel" placeholder="Contact name (e.g. Mom)"><button id="saveNameBtn" type="button">Save</button></div></div><div class="chats" id="chats"></div></aside><section class="pane"><div class="bar"><div style="display:flex;align-items:center;gap:10px"><button id="backBtn" type="button">&larr;</button><div><div id="roomTitle" style="font-weight:700">Pulse AI</div><div id="status" style="font-size:12px;color:var(--accent)">ready</div></div></div><div class="row"><button id="audioCallBtn" class="call-btn" type="button">Audio</button><button id="videoCallBtn" class="call-btn" type="button">Video</button><button id="hangBtn" class="call-btn hang" type="button" style="display:none">End</button></div></div><div class="call-stage" id="callStage"><video id="localVid" autoplay muted playsinline></video><video id="remoteVid" autoplay playsinline></video><span id="callInfo" style="font-size:13px;color:var(--accent)"></span></div><div class="msgs" id="msgs"></div><div class="reply" id="replyBar"><span id="replyText"></span><button id="clearReply" type="button" style="background:none;border:0;color:var(--muted);cursor:pointer">x</button></div><form class="composer" id="form"><input id="input" placeholder="Message" autocomplete="off" required><button type="submit">Send</button></form></section></div>
+<style>:root{--bg:#081116;--panel:#101c22;--hdr:#18272f;--mine:#005c4b;--theirs:#1d2b33;--accent:#00d29c;--text:#eef4f6;--muted:#8ea2ad;--line:#23343d}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at top left,#12303a,var(--bg) 55%);color:var(--text);height:100dvh;display:flex;overflow:hidden}.app{display:grid;grid-template-columns:340px 1fr;width:100%;height:100%}.sidebar{background:rgba(16,28,34,.96);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:var(--hdr);border-bottom:1px solid var(--line)}.bar input{flex:1;min-width:0;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px}.box{display:flex;flex-direction:column;gap:7px;padding:10px;border-bottom:1px solid var(--line)}.row{display:flex;gap:6px}.box input{flex:1;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:14px}.btn,.call-btn{padding:9px 12px;border:0;border-radius:10px;background:var(--accent);color:#061317;font-weight:800;cursor:pointer}.btn.ghost{background:#23343d;color:var(--text)}.call-btn.hang{background:#ef4444;color:#fff}.chats{overflow:auto;flex:1}.chat{padding:13px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;transition:background .15s}.chat.active,.chat:hover{background:#21343e}.badge{background:var(--accent);color:#061317;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}.pane{display:flex;flex-direction:column;min-height:0;position:relative}.banner{position:fixed;top:14px;right:14px;z-index:50;max-width:340px;background:#132a32;border:1px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.45);display:none;cursor:pointer;animation:pulseIn .2s ease}@keyframes pulseIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}.msgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:9px}.msg{max-width:min(560px,84%);padding:9px 13px;border-radius:14px;background:var(--theirs);box-shadow:0 2px 8px rgba(0,0,0,.18)}.msg.mine{align-self:flex-end;background:var(--mine)}.who{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:3px}.quote{font-size:12px;padding:5px 8px;border-left:3px solid var(--accent);background:rgba(0,0,0,.25);border-radius:6px;margin-bottom:5px}.meta{font-size:11px;color:var(--muted);display:flex;justify-content:flex-end;gap:6px;margin-top:4px}.rx-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.rx-btn{border:0;border-radius:999px;background:rgba(0,0,0,.28);color:var(--text);font-size:12px;padding:2px 8px;cursor:pointer}.reply{display:none;justify-content:space-between;align-items:center;padding:8px 14px;background:var(--hdr);font-size:13px}.call-stage{display:none;gap:10px;padding:10px 14px;background:#081116;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}.call-stage video{width:190px;height:120px;background:#000;border-radius:10px;object-fit:cover}.composer{display:flex;gap:8px;padding:11px 12px;background:var(--hdr);border-top:1px solid var(--line)}.composer input{flex:1;padding:11px 15px;border-radius:24px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}.composer button{padding:0 20px;border-radius:24px;border:0;background:var(--accent);color:#061317;font-weight:800;cursor:pointer}#backBtn{display:none;background:none;border:0;color:var(--text);font-size:19px;cursor:pointer}@media(max-width:760px){.app{grid-template-columns:1fr}body.in-chat .sidebar{display:none}body:not(.in-chat) .pane{display:none}body.in-chat #backBtn{display:inline-block}}</style></head>
+<body>
+<div class="banner" id="banner"><div id="bannerTitle" style="font-weight:800;color:var(--accent);font-size:13px"></div><div id="bannerBody" style="font-size:13px;margin-top:2px"></div></div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="bar"><strong style="letter-spacing:.3px">PulseChat</strong><input id="me" placeholder="Your name" value="Guest"></div>
+    <div class="box">
+      <input id="myPhone" placeholder="Your number (e.g. +990...)">
+      <div class="row"><input id="targetPhone" placeholder="Chat with number"><button id="dmBtn" class="btn" type="button">Chat</button></div>
+      <div class="row"><input id="groupInput" placeholder="Group name or code"><button id="createGrpBtn" class="btn ghost" type="button">Make</button><button id="joinGrpBtn" class="btn" type="button">Join</button></div>
+      <div class="row"><input id="contactLabel" placeholder="Contact name (e.g. Mom)"><button id="saveNameBtn" class="btn ghost" type="button">Save</button></div>
+    </div>
+    <div class="chats" id="chats"></div>
+  </aside>
+  <section class="pane">
+    <div class="bar">
+      <div style="display:flex;align-items:center;gap:10px"><button id="backBtn" type="button">&larr;</button><div><div id="roomTitle" style="font-weight:800">Pulse AI</div><div id="status" style="font-size:12px;color:var(--accent)">ready</div></div></div>
+      <div class="row"><button id="notifyBtn" class="btn ghost" type="button">Alerts</button><button id="audioCallBtn" class="call-btn" type="button">Audio</button><button id="videoCallBtn" class="call-btn" type="button">Video</button><button id="hangBtn" class="call-btn hang" type="button" style="display:none">End</button></div>
+    </div>
+    <div class="call-stage" id="callStage"><video id="localVid" autoplay muted playsinline></video><video id="remoteVid" autoplay playsinline></video><span id="callInfo" style="font-size:13px;color:var(--accent)"></span></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="reply" id="replyBar"><span id="replyText"></span><button id="clearReply" type="button" style="background:none;border:0;color:var(--muted);cursor:pointer">x</button></div>
+    <form class="composer" id="form"><input id="input" placeholder="Message" autocomplete="off" required><button type="submit">Send</button></form>
+  </section>
+</div>
 <script>
-const CKEY="pulsechat_contacts_v2",NKEY="pulsechat_names_v1",GKEY="pulsechat_groups_v1",MKEY="pulsechat_my_number_v1",DKEY="pulsechat_name_v1";
-let mode="ai",room="ai",target="",msgs=[],quote=null,ws,onlineCount=1,pc=null,localStream=null;
+const CKEY="pulsechat_contacts_v3",NKEY="pulsechat_names_v1",GKEY="pulsechat_groups_v1",MKEY="pulsechat_my_number_v1",DKEY="pulsechat_name_v1";
+let mode="ai",room="ai",target="",msgs=[],quote=null,ws,onlineCount=1,pc=null,localStream=null,unread={};
 let contacts=JSON.parse(localStorage.getItem(CKEY)||"[]"),names=JSON.parse(localStorage.getItem(NKEY)||"{}"),groups=JSON.parse(localStorage.getItem(GKEY)||"[]");
-const chatsEl=document.getElementById("chats"),msgsEl=document.getElementById("msgs"),meEl=document.getElementById("me"),myPhoneEl=document.getElementById("myPhone"),targetPhoneEl=document.getElementById("targetPhone"),groupEl=document.getElementById("groupInput"),lblEl=document.getElementById("contactLabel"),inEl=document.getElementById("input"),stEl=document.getElementById("status");
+const chatsEl=document.getElementById("chats"),msgsEl=document.getElementById("msgs"),meEl=document.getElementById("me"),myPhoneEl=document.getElementById("myPhone"),targetPhoneEl=document.getElementById("targetPhone"),groupEl=document.getElementById("groupInput"),lblEl=document.getElementById("contactLabel"),inEl=document.getElementById("input"),stEl=document.getElementById("status"),bannerEl=document.getElementById("banner");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const digits=n=>String(n||"").replace(/\D/g,"");
 const slug=g=>String(g||"").toLowerCase().replace(/[^a-z0-9-_]/g,"").slice(0,28);
-const saveAll=()=>{localStorage.setItem(CKEY,JSON.stringify(contacts.slice(0,30)));localStorage.setItem(NKEY,JSON.stringify(names));localStorage.setItem(GKEY,JSON.stringify(groups.slice(0,30)));};
+const saveAll=()=>{localStorage.setItem(CKEY,JSON.stringify(contacts.slice(0,40)));localStorage.setItem(NKEY,JSON.stringify(names));localStorage.setItem(GKEY,JSON.stringify(groups.slice(0,40)));};
 const labelFor=num=>{const d=digits(num);return names[d]?(names[d]+" (+"+d+")"):("+"+d);};
 const setStatus=t=>{stEl.textContent=t||"online ("+onlineCount+" in chat)";};
 if(!localStorage.getItem(MKEY))localStorage.setItem(MKEY,"+990"+String(Math.floor(1000000+Math.random()*9000000)));
 myPhoneEl.value=localStorage.getItem(MKEY);
 if(localStorage.getItem(DKEY))meEl.value=localStorage.getItem(DKEY);
-const sendJoin=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"join",mode,room,phone:myPhoneEl.value,target,user:meEl.value||myPhoneEl.value||"Guest"}));};
+const registerMe=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"register",phone:myPhoneEl.value,user:meEl.value||myPhoneEl.value||"Guest"}));};
+const sendJoin=()=>{if(ws&&ws.readyState===1){registerMe();ws.send(JSON.stringify({type:"join",mode,room,phone:myPhoneEl.value,target,user:meEl.value||myPhoneEl.value||"Guest"}));}};
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close();},180);}catch{}}
+function showAlert(title,body,onClick){
+  document.getElementById("bannerTitle").textContent=title;
+  document.getElementById("bannerBody").textContent=body;
+  bannerEl.style.display="block";
+  bannerEl.onclick=()=>{bannerEl.style.display="none";if(onClick)onClick();};
+  clearTimeout(window.__b);window.__b=setTimeout(()=>{bannerEl.style.display="none";},5000);
+  beep();if(navigator.vibrate)navigator.vibrate([120,60,120]);
+  if("Notification" in window&&Notification.permission==="granted"){try{const n=new Notification(title,{body});n.onclick=()=>{window.focus();if(onClick)onClick();};}catch{}}
+}
 function renderChats(){
   chatsEl.innerHTML="";
-  const ai=document.createElement("div");ai.className="chat"+(mode==="ai"?" active":"");ai.innerHTML=`<span>Pulse AI</span><span style="font-size:12px;color:#00a884">AI</span>`;ai.onclick=openAi;chatsEl.appendChild(ai);
-  contacts.forEach(num=>{const d=document.createElement("div");d.className="chat"+(mode==="dm"&&target===num?" active":"");d.innerHTML=`<span>${esc(labelFor(num))}</span><span style="font-size:12px;color:#00a884">DM</span>`;d.onclick=()=>openDm(num);chatsEl.appendChild(d);});
-  groups.forEach(g=>{const d=document.createElement("div");d.className="chat"+(mode==="group"&&room===g?" active":"");d.innerHTML=`<span>${esc(g)}</span><span style="font-size:12px;color:#8696a0">Group</span>`;d.onclick=()=>openGroup(g);chatsEl.appendChild(d);});
+  const ai=document.createElement("div");ai.className="chat"+(mode==="ai"?" active":"");ai.innerHTML=`<span>Pulse AI</span><span class="badge">AI</span>`;ai.onclick=openAi;chatsEl.appendChild(ai);
+  contacts.forEach(num=>{
+    const d=document.createElement("div");d.className="chat"+(mode==="dm"&&target===num?" active":"");
+    const u=unread[d]||0;
+    d.innerHTML=`<span>${esc(labelFor(num))}</span>${u?`<span class="badge">${u}</span>`:`<span style="font-size:12px;color:var(--accent)">DM</span>`}`;
+    d.onclick=()=>openDm(num);chatsEl.appendChild(d);
+  });
+  groups.forEach(g=>{const d=document.createElement("div");d.className="chat"+(mode==="group"&&room===g?" active":"");d.innerHTML=`<span>${esc(g)}</span><span style="font-size:12px;color:var(--muted)">Group</span>`;d.onclick=()=>openGroup(g);chatsEl.appendChild(d);});
 }
 function openAi(){mode="ai";room="ai";target="";document.getElementById("roomTitle").textContent="Pulse AI";document.body.classList.add("in-chat");renderChats();sendJoin();}
-function openDm(num){const d=digits(num);if(!d)return;mode="dm";target=d;if(!contacts.includes(d)){contacts.unshift(d);saveAll();}lblEl.value=names[d]||"";document.getElementById("roomTitle").textContent=labelFor(d);document.body.classList.add("in-chat");renderChats();sendJoin();}
+function openDm(num){const d=digits(num);if(!d)return;mode="dm";target=d;delete unread[d];if(!contacts.includes(d)){contacts.unshift(d);saveAll();}targetPhoneEl.value="+"+d;lblEl.value=names[d]||"";document.getElementById("roomTitle").textContent=labelFor(d);document.body.classList.add("in-chat");renderChats();sendJoin();}
 function openGroup(g){const s=slug(g);if(!s)return;mode="group";room=s;target="";if(!groups.includes(s)){groups.unshift(s);saveAll();}document.getElementById("roomTitle").textContent="Group: "+s;document.body.classList.add("in-chat");renderChats();sendJoin();}
 function renderMsgs(){
   const myNum=digits(myPhoneEl.value),me=(meEl.value||"").trim();msgsEl.innerHTML="";
   msgs.forEach(m=>{
     const mine=m.sender==="Pulse AI"?false:((myNum&&m.phone===myNum)||(!myNum&&me&&m.sender===me));
     const d=document.createElement("div");d.className="msg"+(mine?" mine":"");
-    const who=m.phone&&names[m.phone]?`${names[m.phone]} (+${m.phone})`:m.sender;
+    const who=m.phone&&names[m.phone]?`${names[m.phone]} (+${m.phone})`:(m.phone?`${m.sender} (+${m.phone})`:m.sender);
     const rx=Object.entries(m.rx||{}).map(([e,n])=>`<button class="rx-btn" data-id="${m.id}" data-e="${e}">${e} ${n}</button>`).join("");
     d.innerHTML=`${!mine?`<div class="who">${esc(who)}</div>`:""}${m.quote?`<div class="quote">${esc(m.quote)}</div>`:""}<div>${esc(m.text)}</div><div class="rx-row">${rx}<button class="rx-btn" data-id="${m.id}" data-e="&#128077;">+&#128077;</button><button class="rx-btn" data-id="${m.id}" data-e="&#10084;&#65039;">+&#10084;&#65039;</button></div><div class="meta"><span>${esc(m.time)}</span>${mine?"<span>&#10003;&#10003;</span>":""}</div>`;
     d.ondblclick=()=>{quote=who+": "+m.text;document.getElementById("replyText").textContent="Replying to "+quote;document.getElementById("replyBar").style.display="flex";inEl.focus();};
@@ -46,14 +85,14 @@ async function ensurePc(video){
   pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
   localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
   pc.ontrack=e=>{document.getElementById("remoteVid").srcObject=e.streams[0];};
-  pc.onicecandidate=e=>{if(e.candidate&&ws&&ws.readyState===1)ws.send(JSON.stringify({type:"signal",data:{candidate:e.candidate}}));};
+  pc.onicecandidate=e=>{if(e.candidate&&ws&&ws.readyState===1)ws.send(JSON.stringify({type:"signal",targetPhone:target,data:{candidate:e.candidate}}));};
   return pc;
 }
 async function startCall(video){
-  if(mode==="ai")return alert("Select a DM or Group first to place a call.");
+  if(mode==="ai")return alert("Choose a DM or Group first to call.");
   const p=await ensurePc(video);
   const offer=await p.createOffer();await p.setLocalDescription(offer);
-  ws.send(JSON.stringify({type:"signal",data:{offer,video:!!video}}));
+  ws.send(JSON.stringify({type:"signal",targetPhone:target,video:!!video,data:{offer,video:!!video}}));
   document.getElementById("callInfo").textContent=(video?"Video":"Audio")+" calling...";
 }
 function hangUp(){
@@ -67,19 +106,34 @@ function connect(){
   ws.onopen=sendJoin;ws.onclose=()=>{setStatus("reconnecting...");setTimeout(connect,1500);};
   ws.onmessage=async ev=>{
     const d=JSON.parse(ev.data);
+    if(d.type==="incoming_dm"){
+      const from=digits(d.fromPhone);
+      if(from&&!contacts.includes(from)){contacts.unshift(from);saveAll();}
+      if(!(mode==="dm"&&target===from)){unread[from]=(unread[from]||0)+1;}
+      else if(d.entry){msgs.push(d.entry);renderMsgs();}
+      renderChats();
+      showAlert("New PulseChat from +"+from, (d.fromName?d.fromName+": ":"")+(d.entry?.text||""), ()=>openDm(from));
+      return;
+    }
+    if(d.type==="incoming_call"){
+      const from=digits(d.fromPhone);
+      showAlert((d.video?"Video":"Audio")+" call from +"+from, "Tap to open chat & answer", ()=>openDm(from));
+      return;
+    }
     if(d.type==="history"){msgs=d.messages||[];onlineCount=d.online||1;setStatus();renderMsgs();}
     if(d.type==="presence"){onlineCount=d.online||1;setStatus();}
-    if(d.type==="message"){msgs.push(d.entry);renderMsgs();setStatus();}
+    if(d.type==="message"){if(!msgs.some(x=>x.id===d.entry.id))msgs.push(d.entry);renderMsgs();setStatus();}
     if(d.type==="reaction"){const it=msgs.find(x=>x.id===d.id);if(it){it.rx=d.rx;renderMsgs();}}
     if(d.type==="typing"){setStatus(d.user+" is typing...");clearTimeout(window.__t);window.__t=setTimeout(()=>setStatus(),1200);}
     if(d.type==="signal"){
       const s=d.data;
-      if(s.offer){const p=await ensurePc(!!s.video);await p.setRemoteDescription(s.offer);const ans=await p.createAnswer();await p.setLocalDescription(ans);ws.send(JSON.stringify({type:"signal",data:{answer:ans}}));document.getElementById("callInfo").textContent="Connected";}
+      if(s.offer){const p=await ensurePc(!!s.video);await p.setRemoteDescription(s.offer);const ans=await p.createAnswer();await p.setLocalDescription(ans);ws.send(JSON.stringify({type:"signal",targetPhone:target,data:{answer:ans}}));document.getElementById("callInfo").textContent="Connected";}
       else if(s.answer&&pc){await pc.setRemoteDescription(s.answer);document.getElementById("callInfo").textContent="Connected";}
       else if(s.candidate&&pc){try{await pc.addIceCandidate(s.candidate);}catch{}}
     }
   };
 }
+document.getElementById("notifyBtn").onclick=async()=>{if("Notification" in window){const p=await Notification.requestPermission();alert("Notifications: "+p);}};
 myPhoneEl.onchange=()=>{localStorage.setItem(MKEY,myPhoneEl.value.trim());sendJoin();};
 meEl.onchange=()=>{localStorage.setItem(DKEY,meEl.value.trim());sendJoin();renderMsgs();};
 document.getElementById("dmBtn").onclick=()=>openDm(targetPhoneEl.value);
@@ -95,9 +149,9 @@ document.getElementById("backBtn").onclick=()=>document.body.classList.remove("i
 inEl.oninput=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"typing",user:meEl.value||myPhoneEl.value||"Guest"}));};
 document.getElementById("form").onsubmit=async e=>{
   e.preventDefault();const t=inEl.value.trim();if(!t)return;
-  const sender=(meEl.value||myPhoneEl.value||"Guest").trim();
+  const sender=(meEl.value||myPhoneEl.value||"Guest").trim(),myNum=digits(myPhoneEl.value);
   if(mode==="ai"){
-    msgs.push({id:Date.now().toString(36),sender,phone:digits(myPhoneEl.value),text:t,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),rx:{}});
+    msgs.push({id:Date.now().toString(36),sender,phone:myNum,text:t,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),rx:{}});
     renderMsgs();inEl.value="";setStatus("Pulse AI thinking...");
     const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:t})});
     const j=await r.json();
@@ -105,7 +159,8 @@ document.getElementById("form").onsubmit=async e=>{
     renderMsgs();setStatus("ready");return;
   }
   if(!ws||ws.readyState!==1)return;
-  ws.send(JSON.stringify({type:"message",sender,text:t,quote}));quote=null;document.getElementById("replyBar").style.display="none";inEl.value="";
+  ws.send(JSON.stringify({type:"message",mode,sender,senderPhone:myNum,targetPhone:mode==="dm"?target:"",text:t,quote}));
+  quote=null;document.getElementById("replyBar").style.display="none";inEl.value="";
 };
 renderChats();connect();
 </script></body></html>
