@@ -143,7 +143,7 @@ input,select{flex:1;min-width:0;padding:9px 11px;border-radius:10px;border:1px s
         </div>
       </div>
       <div class="row">
-        <button id="notifyBtn" class="btn ghost" type="button">Alerts</button>
+        <button id="clearChatBtn" class="btn ghost" type="button" title="Delete chat history">Delete</button><button id="notifyBtn" class="btn ghost" type="button">Alerts</button>
         <button id="audioCallBtn" class="icon-btn call" type="button" title="Audio call">&#9742;</button>
         <button id="videoCallBtn" class="icon-btn call" type="button" title="Video call">&#127909;</button>
       </div>
@@ -223,7 +223,7 @@ function renderMsgs(){
 }
 function startCallTimer(){
   clearInterval(callTick);callSeconds=0;
-  callTick=setInterval(()=>{callSeconds++;const m=String(Math.floor(callSeconds/60)).padStart(2,"0"),s=String(callSeconds%60).padStart(2,"0");document.getElementById("callTimer").textContent=`In call Â· ${m}:${s}`;},1000);
+  callTick=setInterval(()=>{callSeconds++;const m=String(Math.floor(callSeconds/60)).padStart(2,"0"),s=String(callSeconds%60).padStart(2,"0");document.getElementById("callTimer").textContent=`In call Ã‚Â· ${m}:${s}`;},1000);
 }
 async function ensurePc(video){
   muted=false;camOff=!video;
@@ -477,6 +477,54 @@ renderChats();renderStatuses();openAi();connect();
 
   document.addEventListener("click", () => setTimeout(syncAvatars, 80));
   setInterval(syncAvatars, 1000);
+})();
+</script>
+<script>
+(function(){
+  const RKEY="pulsechat_room_cache_v1", CKEY="pulsechat_contacts_v3", GKEY="pulsechat_groups_v1", SKEY="pulsechat_statuses_cache_v1", AIKEY="pulsechat_personal_ai_v1";
+  const readJson=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(f));}catch{return f;}};
+  const writeJson=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
+  const clearBtn=document.getElementById("clearChatBtn");
+  if(clearBtn){
+    clearBtn.addEventListener("click",()=>{
+      if(!confirm("Delete messages in this chat? Other data stays saved."))return;
+      const curRoom=(typeof room!=="undefined"&&room)||"ai";
+      if(curRoom==="ai"){
+        writeJson(AIKEY,[]);
+        if(Array.isArray(window.aiMsgs))window.aiMsgs.length=0;
+        if(typeof msgs!=="undefined"){msgs=[];if(typeof renderMsgs==="function")renderMsgs();}
+        return;
+      }
+      const cache=readJson(RKEY,{});
+      delete cache[curRoom];
+      writeJson(RKEY,cache);
+      if(typeof ws!=="undefined"&&ws&&ws.readyState===1){
+        ws.send(JSON.stringify({type:"clear_room"}));
+      }
+    });
+  }
+  const origConnect=window.connect;
+  setInterval(()=>{
+    try{
+      if(typeof room!=="undefined"&&room!=="ai"&&Array.isArray(msgs)){
+        const cache=readJson(RKEY,{});
+        cache[room]=msgs.slice(-500);
+        writeJson(RKEY,cache);
+      }
+      if(Array.isArray(serverStatuses))writeJson(SKEY,serverStatuses.slice(-100));
+    }catch{}
+  },1500);
+  document.addEventListener("click",(e)=>{
+    const stItem=e.target.closest("#statuses .item");
+    if(stItem&&e.shiftKey){
+      const who=(stItem.querySelector("div[style*='font-weight:700']")?.textContent||"").trim();
+      const match=(Array.isArray(serverStatuses)?serverStatuses:[]).find(s=>s.name===who);
+      if(match&&confirm("Delete this status?")&&typeof ws!=="undefined"&&ws&&ws.readyState===1){
+        ws.send(JSON.stringify({type:"status_delete",id:match.id}));
+      }
+    }
+  });
+  if(typeof origConnect==="function")void 0;
 })();
 </script>
 </body></html>

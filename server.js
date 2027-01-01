@@ -1,8 +1,37 @@
 const http=require("http"),fs=require("fs"),path=require("path"),{WebSocketServer}=require("ws");
-const PORT=process.env.PORT||3000,idx=path.join(__dirname,"public","index.html"),history={},statuses={};
+const PORT=process.env.PORT||3000;
+const idx=path.join(__dirname,"public","index.html");
+const dataDir=path.join(__dirname,"data");
+const storeFile=path.join(dataDir,"pulsechat-store.json");
 const cleanNum=(n)=>String(n||"").replace(/\D/g,"").slice(0,18);
 const makeDmKey=(a,b)=>"dm:"+[cleanNum(a),cleanNum(b)].filter(Boolean).sort().join("__");
 const cleanGroup=(g)=>"grp:"+String(g||"").toLowerCase().replace(/[^a-z0-9-_]/g,"").slice(0,28);
+
+let store={history:{},statuses:{}};
+try{
+  fs.mkdirSync(dataDir,{recursive:true});
+  if(fs.existsSync(storeFile)){
+    const parsed=JSON.parse(fs.readFileSync(storeFile,"utf8"));
+    if(parsed&&typeof parsed==="object"){
+      store.history=parsed.history||{};
+      store.statuses=parsed.statuses||{};
+    }
+  }
+}catch{}
+
+let saveTimer=null;
+function flushStore(){
+  try{
+    fs.mkdirSync(dataDir,{recursive:true});
+    const tmp=storeFile+".tmp";
+    fs.writeFileSync(tmp,JSON.stringify(store),"utf8");
+    fs.renameSync(tmp,storeFile);
+  }catch{}
+}
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(flushStore,400);
+}
 
 function personalAiReply(prompt,userName){
   const q=String(prompt||"").trim(),l=q.toLowerCase(),who=userName||"there";
@@ -37,7 +66,7 @@ const server=http.createServer(async(req,res)=>{
   fs.readFile(idx,(e,d)=>{if(e){res.writeHead(500);return res.end("Error");}res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(d);});
 });
 
-const wss=new WebSocketServer({server,maxPayload: 524288});
+const wss=new WebSocketServer({server,maxPayload:524288});
 const sendRoom=(r,p,skipWs=null)=>{const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c!==skipWs&&c.readyState===1&&c.room===r)c.send(raw);});};
 const sendToPhone=(phone,p)=>{const d=cleanNum(phone);if(!d)return;const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c.readyState===1&&c.phone===d)c.send(raw);});};
 const broadcastAll=(p)=>{const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c.readyState===1)c.send(raw);});};
@@ -54,7 +83,7 @@ wss.on("close",()=>clearInterval(heartbeat));
 wss.on("connection",ws=>{
   ws.isAlive=true;ws.on("pong",()=>{ws.isAlive=true;});
   ws.room="ai";ws.phone="";
-  ws.send(JSON.stringify({type:"statuses",items:Object.values(statuses).slice(-50)}));
+  ws.send(JSON.stringify({type:"statuses",items:Object.values(store.statuses).slice(-100)}));
   ws.on("message",b=>{
     let m;try{m=JSON.parse(b.toString());}catch{return;}
     if(m.type==="register"){
@@ -66,15 +95,29 @@ wss.on("connection",ws=>{
       if(m.mode==="dm"&&ws.phone&&cleanNum(m.target))ws.room=makeDmKey(ws.phone,m.target);
       else if(m.mode==="group"&&cleanGroup(m.room))ws.room=cleanGroup(m.room);
       else ws.room="ai";
-      ws.send(JSON.stringify({type:"history",room:ws.room,online:roomCount(ws.room),messages:history[ws.room]||[]}));
+      ws.send(JSON.stringify({type:"history",room:ws.room,online:roomCount(ws.room),messages:store.history[ws.room]||[]}));
       sendRoom(ws.room,{type:"presence",room:ws.room,online:roomCount(ws.room)});
     }else if(m.type==="status_post"){
       const phone=cleanNum(m.phone)||ws.phone||("anon_"+Date.now().toString(36));
       const text=String(m.text||"").trim().slice(0,240);
       if(!text)return;
-      const item={id:phone,phone,name:String(m.name||phone).trim().slice(0,24)||"Guest",text,bg:String(m.bg||"#005c4b"),time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
-      statuses[phone]=item;
-      broadcastAll({type:"statuses",items:Object.values(statuses).slice(-50)});
+      store.statuses[phone]={id:phone,phone,name:String(m.name||phone).trim().slice(0,24)||"Guest",text,bg:String(m.bg||"#005c4b"),time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+      scheduleSave();
+      broadcastAll({type:"statuses",items:Object.values(store.statuses).slice(-100)});
+    }else if(m.type==="status_delete"){
+      const id=String(m.id||"").trim();
+      if(id&&store.statuses[id]){
+        delete store.statuses[id];
+        scheduleSave();
+        broadcastAll({type:"statuses",items:Object.values(store.statuses).slice(-100)});
+      }
+    }else if(m.type==="clear_room"){
+      const r=ws.room;
+      if(r&&r!=="ai"){
+        delete store.history[r];
+        scheduleSave();
+        sendRoom(r,{type:"history",room:r,online:roomCount(r),messages:[]});
+      }
     }else if(m.type==="typing"){
       sendRoom(ws.room,{type:"typing",room:ws.room,user:String(m.user||ws.phone||"Someone").slice(0,24)},ws);
     }else if(m.type==="signal"){
@@ -86,17 +129,23 @@ wss.on("connection",ws=>{
       const targetPhone=cleanNum(m.targetPhone);
       const r=(m.mode==="dm"&&senderPhone&&targetPhone)?makeDmKey(senderPhone,targetPhone):ws.room;
       const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),sender:String(m.sender||senderPhone||"Guest").trim().slice(0,24)||"Guest",phone:senderPhone,avatar:typeof m.avatar==="string"?m.avatar.slice(0,180000):"",text:t.slice(0,2000),quote:m.quote||null,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),rx:{}};
-      history[r]=history[r]||[];history[r].push(entry);if(history[r].length>200)history[r].shift();
+      store.history[r]=store.history[r]||[];
+      store.history[r].push(entry);
+      if(store.history[r].length>2000)store.history[r].shift();
+      scheduleSave();
       sendRoom(r,{type:"message",room:r,entry});
       if(m.mode==="dm"&&targetPhone&&targetPhone!==senderPhone){
-        sendToPhone(targetPhone,{type:"incoming_dm",room:r,fromphone:senderPhone,avatar:typeof m.avatar==="string"?m.avatar.slice(0,180000):"",fromName:entry.sender,entry});
+        sendToPhone(targetPhone,{type:"incoming_dm",room:r,fromPhone:senderPhone,fromName:entry.sender,entry});
       }
     }else if(m.type==="react"){
-      const r=ws.room,it=(history[r]||[]).find(x=>x.id===m.id);if(!it)return;
+      const r=ws.room,it=(store.history[r]||[]).find(x=>x.id===m.id);if(!it)return;
       it.rx[m.emoji]=(it.rx[m.emoji]||0)+1;
+      scheduleSave();
       sendRoom(r,{type:"reaction",room:r,id:m.id,rx:it.rx});
     }
   });
   ws.on("close",()=>sendRoom(ws.room,{type:"presence",room:ws.room,online:roomCount(ws.room)}));
 });
+process.on("SIGTERM",()=>{flushStore();process.exit(0);});
+process.on("SIGINT",()=>{flushStore();process.exit(0);});
 server.listen(PORT,"0.0.0.0",()=>console.log("PulseChat http://localhost:"+PORT));
