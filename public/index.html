@@ -1,22 +1,92 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PulseChat</title>
-<style>:root{--bg:#0b141a;--panel:#111b21;--hdr:#202c33;--mine:#005c4b;--theirs:#202c33;--accent:#00a884;--text:#e9edef;--muted:#8696a0;--line:#222e35}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;overflow:hidden}.app{display:grid;grid-template-columns:300px 1fr;width:100%;height:100%}.sidebar{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:var(--hdr);border-bottom:1px solid var(--line)}.bar input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:0;background:var(--panel);color:var(--text);font-size:15px}.join-box{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}.join-box input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b141a;color:var(--text);font-size:14px}.join-box button{padding:8px 12px;border:0;border-radius:8px;background:var(--accent);color:#0b141a;font-weight:700;cursor:pointer}.chats{overflow:auto;flex:1}.chat{padding:13px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;align-items:center}.chat.active,.chat:hover{background:#2a3942}.pane{display:flex;flex-direction:column;min-height:0}.msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}.msg{max-width:min(560px,84%);padding:8px 12px;border-radius:10px;background:var(--theirs)}.msg.mine{align-self:flex-end;background:var(--mine)}.who{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:2px}.quote{font-size:12px;padding:5px 8px;border-left:3px solid var(--accent);background:rgba(0,0,0,.22);border-radius:6px;margin-bottom:5px}.meta{font-size:11px;color:var(--muted);display:flex;justify-content:flex-end;gap:6px;margin-top:4px}.rx-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.rx-btn{border:0;border-radius:999px;background:rgba(0,0,0,.25);color:var(--text);font-size:12px;padding:2px 7px;cursor:pointer}.reply{display:none;justify-content:space-between;align-items:center;padding:8px 14px;background:var(--hdr);font-size:13px}.composer{display:flex;gap:8px;padding:10px 12px;background:var(--hdr)}.composer input{flex:1;padding:11px 14px;border-radius:22px;border:0;background:#2a3942;color:var(--text);font-size:16px}.composer button{padding:0 18px;border-radius:22px;border:0;background:var(--accent);color:#0b141a;font-weight:800;cursor:pointer}#backBtn{display:none;background:none;border:0;color:var(--text);font-size:18px;cursor:pointer}@media(max-width:760px){.app{grid-template-columns:1fr}body.in-chat .sidebar{display:none}body:not(.in-chat) .pane{display:none}body.in-chat #backBtn{display:inline-block}}</style></head>
-<body><div class="app"><aside class="sidebar"><div class="bar"><strong>PulseChat</strong><input id="me" placeholder="Your name" value="Guest"></div><div class="join-box"><input id="customRoom" placeholder="Room code (e.g. world-1)"><button id="joinBtn" type="button">Join</button></div><div class="chats" id="chats"></div></aside><section class="pane"><div class="bar"><div style="display:flex;align-items:center;gap:10px"><button id="backBtn" type="button">&larr;</button><div><div id="roomTitle" style="font-weight:700">Global Lounge</div><div id="status" style="font-size:12px;color:var(--accent)">connecting...</div></div></div></div><div class="msgs" id="msgs"></div><div class="reply" id="replyBar"><span id="replyText"></span><button id="clearReply" type="button" style="background:none;border:0;color:var(--muted);cursor:pointer">x</button></div><form class="composer" id="form"><input id="input" placeholder="Message" autocomplete="off" required><button type="submit">Send</button></form></section></div>
+<style>:root{--bg:#0b141a;--panel:#111b21;--hdr:#202c33;--mine:#005c4b;--theirs:#202c33;--accent:#00a884;--text:#e9edef;--muted:#8696a0;--line:#222e35}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;overflow:hidden}.app{display:grid;grid-template-columns:320px 1fr;width:100%;height:100%}.sidebar{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:var(--hdr);border-bottom:1px solid var(--line)}.bar input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:0;background:var(--panel);color:var(--text);font-size:15px}.box{display:flex;flex-direction:column;gap:6px;padding:10px;border-bottom:1px solid var(--line)}.row{display:flex;gap:6px}.box input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b141a;color:var(--text);font-size:14px}.box button{padding:8px 12px;border:0;border-radius:8px;background:var(--accent);color:#0b141a;font-weight:700;cursor:pointer}.chats{overflow:auto;flex:1}.chat{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;align-items:center}.chat.active,.chat:hover{background:#2a3942}.pane{display:flex;flex-direction:column;min-height:0}.msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}.msg{max-width:min(560px,84%);padding:8px 12px;border-radius:10px;background:var(--theirs)}.msg.mine{align-self:flex-end;background:var(--mine)}.who{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:2px}.quote{font-size:12px;padding:5px 8px;border-left:3px solid var(--accent);background:rgba(0,0,0,.22);border-radius:6px;margin-bottom:5px}.meta{font-size:11px;color:var(--muted);display:flex;justify-content:flex-end;gap:6px;margin-top:4px}.rx-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.rx-btn{border:0;border-radius:999px;background:rgba(0,0,0,.25);color:var(--text);font-size:12px;padding:2px 7px;cursor:pointer}.reply{display:none;justify-content:space-between;align-items:center;padding:8px 14px;background:var(--hdr);font-size:13px}.composer{display:flex;gap:8px;padding:10px 12px;background:var(--hdr)}.composer input{flex:1;padding:11px 14px;border-radius:22px;border:0;background:#2a3942;color:var(--text);font-size:16px}.composer button{padding:0 18px;border-radius:22px;border:0;background:var(--accent);color:#0b141a;font-weight:800;cursor:pointer}#backBtn{display:none;background:none;border:0;color:var(--text);font-size:18px;cursor:pointer}@media(max-width:760px){.app{grid-template-columns:1fr}body.in-chat .sidebar{display:none}body:not(.in-chat) .pane{display:none}body.in-chat #backBtn{display:inline-block}}</style></head>
+<body><div class="app"><aside class="sidebar"><div class="bar"><strong>PulseChat</strong><input id="me" placeholder="Your name" value="Guest"></div><div class="box"><input id="myPhone" placeholder="Your number (e.g. +23276123456)"><div class="row"><input id="targetPhone" placeholder="Chat with number"><button id="dmBtn" type="button">Chat</button></div><div class="row"><input id="customRoom" placeholder="Or room code"><button id="joinBtn" type="button">Join</button></div></div><div class="chats" id="chats"></div></aside><section class="pane"><div class="bar"><div style="display:flex;align-items:center;gap:10px"><button id="backBtn" type="button">&larr;</button><div><div id="roomTitle" style="font-weight:700">Global Lounge</div><div id="status" style="font-size:12px;color:var(--accent)">connecting...</div></div></div></div><div class="msgs" id="msgs"></div><div class="reply" id="replyBar"><span id="replyText"></span><button id="clearReply" type="button" style="background:none;border:0;color:var(--muted);cursor:pointer">x</button></div><form class="composer" id="form"><input id="input" placeholder="Message" autocomplete="off" required><button type="submit">Send</button></form></section></div>
 <script>
 const ROOMS=[{id:"global",name:"Global Lounge"},{id:"world",name:"World Chat"},{id:"study",name:"Study & Help"},{id:"general",name:"General"}];
-let room=ROOMS[0].id,msgs=[],quote=null,ws,onlineCount=1;
-const chatsEl=document.getElementById("chats"),msgsEl=document.getElementById("msgs"),meEl=document.getElementById("me"),inEl=document.getElementById("input"),stEl=document.getElementById("status");
+const KEY="pulsechat_contacts_v1";
+let mode="room",room=ROOMS[0].id,target="",msgs=[],quote=null,ws,onlineCount=1;
+let contacts=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||[];}catch{return[];}})();
+const chatsEl=document.getElementById("chats"),msgsEl=document.getElementById("msgs"),meEl=document.getElementById("me"),myPhoneEl=document.getElementById("myPhone"),targetPhoneEl=document.getElementById("targetPhone"),inEl=document.getElementById("input"),stEl=document.getElementById("status");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function roomLabel(id){return (ROOMS.find(r=>r.id===id)||{}).name||("#"+id);}
-function setStatus(){stEl.textContent="online ("+onlineCount+" in room)";}
-function renderChats(){chatsEl.innerHTML="";ROOMS.forEach(r=>{const d=document.createElement("div");d.className="chat"+(r.id===room?" active":"");d.innerHTML=`<span>${esc(r.name)}</span><span style="font-size:12px;color:#8696a0">#${esc(r.id)}</span>`;d.onclick=()=>switchRoom(r.id);chatsEl.appendChild(d);});}
-function switchRoom(id){room=String(id||"global").toLowerCase().replace(/[^a-z0-9-_]/g,"").slice(0,32)||"global";document.getElementById("roomTitle").textContent=roomLabel(room);document.body.classList.add("in-chat");renderChats();if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"join",room,user:meEl.value||"Guest"}));}
-function renderMsgs(){const me=(meEl.value||"Guest").trim();msgsEl.innerHTML="";msgs.forEach(m=>{const mine=m.sender===me,d=document.createElement("div");d.className="msg"+(mine?" mine":"");const rx=Object.entries(m.rx||{}).map(([e,n])=>`<button class="rx-btn" data-id="${m.id}" data-e="${e}">${e} ${n}</button>`).join("");d.innerHTML=`${!mine?`<div class="who">${esc(m.sender)}</div>`:""}${m.quote?`<div class="quote">${esc(m.quote)}</div>`:""}<div>${esc(m.text)}</div><div class="rx-row">${rx}<button class="rx-btn" data-id="${m.id}" data-e="&#128077;">+&#128077;</button><button class="rx-btn" data-id="${m.id}" data-e="&#10084;&#65039;">+&#10084;&#65039;</button></div><div class="meta"><span>${esc(m.time)}</span>${mine?"<span>&#10003;&#10003;</span>":""}</div>`;d.ondblclick=()=>{quote=m.sender+": "+m.text;document.getElementById("replyText").textContent="Replying to "+quote;document.getElementById("replyBar").style.display="flex";inEl.focus();};msgsEl.appendChild(d);});msgsEl.scrollTop=msgsEl.scrollHeight;}
-function connect(){ws=new WebSocket((location.protocol==="https:"?"wss:":"ws:")+"//"+location.host);ws.onopen=()=>{ws.send(JSON.stringify({type:"join",room,user:meEl.value||"Guest"}));};ws.onclose=()=>{stEl.textContent="reconnecting...";setTimeout(connect,1500);};ws.onmessage=ev=>{const d=JSON.parse(ev.data);if(d.room&&d.room!==room)return;if(d.type==="history"){msgs=d.messages||[];onlineCount=d.online||1;setStatus();renderMsgs();}if(d.type==="presence"){onlineCount=d.online||1;setStatus();}if(d.type==="message"){msgs.push(d.entry);renderMsgs();setStatus();}if(d.type==="reaction"){const it=msgs.find(x=>x.id===d.id);if(it){it.rx=d.rx;renderMsgs();}}if(d.type==="typing"){stEl.textContent=d.user+" is typing...";clearTimeout(window.__t);window.__t=setTimeout(setStatus,1200);}};}
-document.getElementById("joinBtn").onclick=()=>{const v=document.getElementById("customRoom").value.trim();if(v)switchRoom(v);};
+const digits=n=>String(n||"").replace(/\D/g,"");
+function saveContacts(){localStorage.setItem(KEY,JSON.stringify(contacts.slice(0,30)));}
+function setStatus(){stEl.textContent="online ("+onlineCount+" in chat)";}
+function sendJoin(){
+  if(!ws||ws.readyState!==1)return;
+  ws.send(JSON.stringify({type:"join",mode,room,phone:myPhoneEl.value,target,user:meEl.value||myPhoneEl.value||"Guest"}));
+}
+function renderChats(){
+  chatsEl.innerHTML="";
+  contacts.forEach(num=>{
+    const d=document.createElement("div");
+    d.className="chat"+(mode==="dm"&&target===num?" active":"");
+    d.innerHTML=`<span>+${esc(num)}</span><span style="font-size:12px;color:#00a884">DM</span>`;
+    d.onclick=()=>openDm(num);
+    chatsEl.appendChild(d);
+  });
+  ROOMS.forEach(r=>{
+    const d=document.createElement("div");
+    d.className="chat"+(mode==="room"&&room===r.id?" active":"");
+    d.innerHTML=`<span>${esc(r.name)}</span><span style="font-size:12px;color:#8696a0">#${esc(r.id)}</span>`;
+    d.onclick=()=>openRoom(r.id,r.name);
+    chatsEl.appendChild(d);
+  });
+}
+function openDm(num){
+  const clean=digits(num);
+  if(!digits(myPhoneEl.value)){alert("Enter your own phone number first.");myPhoneEl.focus();return;}
+  if(!clean)return;
+  mode="dm";target=clean;
+  if(!contacts.includes(clean)){contacts.unshift(clean);saveContacts();}
+  document.getElementById("roomTitle").textContent="+"+clean;
+  document.body.classList.add("in-chat");
+  renderChats();sendJoin();
+}
+function openRoom(id,label){
+  mode="room";target="";
+  room=String(id||"global").toLowerCase().replace(/[^a-z0-9-_]/g,"").slice(0,32)||"global";
+  document.getElementById("roomTitle").textContent=label||("#"+room);
+  document.body.classList.add("in-chat");
+  renderChats();sendJoin();
+}
+function renderMsgs(){
+  const myNum=digits(myPhoneEl.value),me=(meEl.value||"").trim();
+  msgsEl.innerHTML="";
+  msgs.forEach(m=>{
+    const mine=(myNum&&m.phone===myNum)||(!myNum&&me&&m.sender===me);
+    const d=document.createElement("div");
+    d.className="msg"+(mine?" mine":"");
+    const rx=Object.entries(m.rx||{}).map(([e,n])=>`<button class="rx-btn" data-id="${m.id}" data-e="${e}">${e} ${n}</button>`).join("");
+    d.innerHTML=`${!mine?`<div class="who">${esc(m.sender)}${m.phone?" (+"+esc(m.phone)+")":""}</div>`:""}${m.quote?`<div class="quote">${esc(m.quote)}</div>`:""}<div>${esc(m.text)}</div><div class="rx-row">${rx}<button class="rx-btn" data-id="${m.id}" data-e="&#128077;">+&#128077;</button><button class="rx-btn" data-id="${m.id}" data-e="&#10084;&#65039;">+&#10084;&#65039;</button></div><div class="meta"><span>${esc(m.time)}</span>${mine?"<span>&#10003;&#10003;</span>":""}</div>`;
+    d.ondblclick=()=>{quote=m.sender+": "+m.text;document.getElementById("replyText").textContent="Replying to "+quote;document.getElementById("replyBar").style.display="flex";inEl.focus();};
+    msgsEl.appendChild(d);
+  });
+  msgsEl.scrollTop=msgsEl.scrollHeight;
+}
+function connect(){
+  ws=new WebSocket((location.protocol==="https:"?"wss:":"ws:")+"//"+location.host);
+  ws.onopen=sendJoin;
+  ws.onclose=()=>{stEl.textContent="reconnecting...";setTimeout(connect,1500);};
+  ws.onmessage=ev=>{
+    const d=JSON.parse(ev.data);
+    if(d.type==="history"){msgs=d.messages||[];onlineCount=d.online||1;setStatus();renderMsgs();}
+    if(d.type==="presence"){onlineCount=d.online||1;setStatus();}
+    if(d.type==="message"){msgs.push(d.entry);renderMsgs();setStatus();}
+    if(d.type==="reaction"){const it=msgs.find(x=>x.id===d.id);if(it){it.rx=d.rx;renderMsgs();}}
+    if(d.type==="typing"){stEl.textContent=d.user+" is typing...";clearTimeout(window.__t);window.__t=setTimeout(setStatus,1200);}
+  };
+}
+document.getElementById("dmBtn").onclick=()=>openDm(targetPhoneEl.value);
+document.getElementById("joinBtn").onclick=()=>{const v=document.getElementById("customRoom").value.trim();if(v)openRoom(v);};
 msgsEl.onclick=e=>{const b=e.target.closest(".rx-btn");if(b&&ws&&ws.readyState===1)ws.send(JSON.stringify({type:"react",id:b.dataset.id,emoji:b.dataset.e}));};
 document.getElementById("clearReply").onclick=()=>{quote=null;document.getElementById("replyBar").style.display="none";};
 document.getElementById("backBtn").onclick=()=>document.body.classList.remove("in-chat");
-inEl.oninput=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"typing",user:meEl.value||"Guest"}));};
-document.getElementById("form").onsubmit=e=>{e.preventDefault();const t=inEl.value.trim();if(!t||!ws||ws.readyState!==1)return;ws.send(JSON.stringify({type:"message",sender:(meEl.value||"Guest").trim()||"Guest",text:t,quote}));quote=null;document.getElementById("replyBar").style.display="none";inEl.value="";};
+inEl.oninput=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"typing",user:meEl.value||myPhoneEl.value||"Guest"}));};
+document.getElementById("form").onsubmit=e=>{
+  e.preventDefault();
+  const t=inEl.value.trim();if(!t||!ws||ws.readyState!==1)return;
+  ws.send(JSON.stringify({type:"message",sender:(meEl.value||myPhoneEl.value||"Guest").trim(),text:t,quote}));
+  quote=null;document.getElementById("replyBar").style.display="none";inEl.value="";
+};
 renderChats();connect();
 </script></body></html>
