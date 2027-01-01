@@ -6,12 +6,11 @@ const cleanGroup=(g)=>"grp:"+String(g||"").toLowerCase().replace(/[^a-z0-9-_]/g,
 
 function personalAiReply(prompt,userName){
   const q=String(prompt||"").trim(),l=q.toLowerCase(),who=userName||"there";
-  if(!q)return"Hey "+who+"! Ask me anything — study help, drafting messages, ideas, or quick explanations.";
-  if(l.includes("hello")||l.includes("hi")||l.includes("hey"))return"Hey "+who+"! I'm Pulse AI, your personal assistant right inside PulseChat. What are we working on today?";
-  if(l.includes("bece")||l.includes("exam")||l.includes("math")||l.includes("science"))return"Quick study plan for "+who+": 1) Write the key rule or formula, 2) Work through one concrete example, 3) Test yourself from memory for 2 minutes.";
-  if(l.includes("status")||l.includes("group")||l.includes("call"))return"Tip: Switch to Updates to post a Status, use Make/Join for a Group, or open a DM and tap Audio/Video to call.";
-  if(l.includes("apk")||l.includes("render"))return"For your APK: keep the WebView pointed at https://pulsechat-app-zrft.onrender.com, enable Alerts, and add a database before public release.";
-  return"Here's a quick take on \""+q.slice(0,160)+"\": start with the simplest step, verify it on two devices, and tell me if you want a draft, checklist, or breakdown.";
+  if(!q)return"Hey "+who+"! Ask me anything.";
+  if(l.includes("hello")||l.includes("hi")||l.includes("hey"))return"Hey "+who+"! How can I help you today?";
+  if(l.includes("call")||l.includes("video"))return"Open any DM or group chat and tap the phone or video icon in the top bar to start a call.";
+  if(l.includes("status"))return"Go to Updates on the left, type your status, pick a colour, and tap Post Status.";
+  return"Here's a quick answer for "+who+": "+q.slice(0,220);
 }
 
 const server=http.createServer(async(req,res)=>{
@@ -38,15 +37,24 @@ const server=http.createServer(async(req,res)=>{
   fs.readFile(idx,(e,d)=>{if(e){res.writeHead(500);return res.end("Error");}res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(d);});
 });
 
-const wss=new WebSocketServer({server});
+const wss=new WebSocketServer({server,maxPayload:64*1024});
 const sendRoom=(r,p,skipWs=null)=>{const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c!==skipWs&&c.readyState===1&&c.room===r)c.send(raw);});};
 const sendToPhone=(phone,p)=>{const d=cleanNum(phone);if(!d)return;const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c.readyState===1&&c.phone===d)c.send(raw);});};
 const broadcastAll=(p)=>{const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c.readyState===1)c.send(raw);});};
 const roomCount=(r)=>[...wss.clients].filter(c=>c.readyState===1&&c.room===r).length;
 
+const heartbeat=setInterval(()=>{
+  wss.clients.forEach(ws=>{
+    if(ws.isAlive===false)return ws.terminate();
+    ws.isAlive=false;ws.ping();
+  });
+},30000);
+wss.on("close",()=>clearInterval(heartbeat));
+
 wss.on("connection",ws=>{
+  ws.isAlive=true;ws.on("pong",()=>{ws.isAlive=true;});
   ws.room="ai";ws.phone="";
-  ws.send(JSON.stringify({type:"statuses",items:Object.values(statuses).slice(-40)}));
+  ws.send(JSON.stringify({type:"statuses",items:Object.values(statuses).slice(-50)}));
   ws.on("message",b=>{
     let m;try{m=JSON.parse(b.toString());}catch{return;}
     if(m.type==="register"){
@@ -62,10 +70,11 @@ wss.on("connection",ws=>{
       sendRoom(ws.room,{type:"presence",room:ws.room,online:roomCount(ws.room)});
     }else if(m.type==="status_post"){
       const phone=cleanNum(m.phone)||ws.phone||("anon_"+Date.now().toString(36));
-      const item={id:phone,phone,name:String(m.name||phone).trim().slice(0,24)||"Guest",text:String(m.text||"").trim().slice(0,240),bg:String(m.bg||"#0b5345"),time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
-      if(!item.text)return;
+      const text=String(m.text||"").trim().slice(0,240);
+      if(!text)return;
+      const item={id:phone,phone,name:String(m.name||phone).trim().slice(0,24)||"Guest",text,bg:String(m.bg||"#005c4b"),time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
       statuses[phone]=item;
-      broadcastAll({type:"statuses",items:Object.values(statuses).slice(-40)});
+      broadcastAll({type:"statuses",items:Object.values(statuses).slice(-50)});
     }else if(m.type==="typing"){
       sendRoom(ws.room,{type:"typing",room:ws.room,user:String(m.user||ws.phone||"Someone").slice(0,24)},ws);
     }else if(m.type==="signal"){
