@@ -1,154 +1,111 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PulseChat</title>
-<style>:root{--bg:#0b141a;--panel:#111b21;--hdr:#202c33;--mine:#005c4b;--theirs:#202c33;--accent:#00a884;--text:#e9edef;--muted:#8696a0;--line:#222e35}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;overflow:hidden}.app{display:grid;grid-template-columns:320px 1fr;width:100%;height:100%}.sidebar{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:var(--hdr);border-bottom:1px solid var(--line)}.bar input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:0;background:var(--panel);color:var(--text);font-size:15px}.box{display:flex;flex-direction:column;gap:6px;padding:10px;border-bottom:1px solid var(--line)}.row{display:flex;gap:6px}.box input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b141a;color:var(--text);font-size:14px}.box button{padding:8px 12px;border:0;border-radius:8px;background:var(--accent);color:#0b141a;font-weight:700;cursor:pointer}.chats{overflow:auto;flex:1}.chat{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;align-items:center}.chat.active,.chat:hover{background:#2a3942}.pane{display:flex;flex-direction:column;min-height:0}.msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}.msg{max-width:min(560px,84%);padding:8px 12px;border-radius:10px;background:var(--theirs)}.msg.mine{align-self:flex-end;background:var(--mine)}.who{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:2px}.quote{font-size:12px;padding:5px 8px;border-left:3px solid var(--accent);background:rgba(0,0,0,.22);border-radius:6px;margin-bottom:5px}.meta{font-size:11px;color:var(--muted);display:flex;justify-content:flex-end;gap:6px;margin-top:4px}.rx-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.rx-btn{border:0;border-radius:999px;background:rgba(0,0,0,.25);color:var(--text);font-size:12px;padding:2px 7px;cursor:pointer}.reply{display:none;justify-content:space-between;align-items:center;padding:8px 14px;background:var(--hdr);font-size:13px}.composer{display:flex;gap:8px;padding:10px 12px;background:var(--hdr)}.composer input{flex:1;padding:11px 14px;border-radius:22px;border:0;background:#2a3942;color:var(--text);font-size:16px}.composer button{padding:0 18px;border-radius:22px;border:0;background:var(--accent);color:#0b141a;font-weight:800;cursor:pointer}#backBtn{display:none;background:none;border:0;color:var(--text);font-size:18px;cursor:pointer}@media(max-width:760px){.app{grid-template-columns:1fr}body.in-chat .sidebar{display:none}body:not(.in-chat) .pane{display:none}body.in-chat #backBtn{display:inline-block}}</style></head>
-<body><div class="app"><aside class="sidebar"><div class="bar"><strong>PulseChat</strong><input id="me" placeholder="Your name" value="Guest"></div><div class="box"><input id="myPhone" placeholder="Your number (e.g. +23276123456)"><div class="row"><input id="targetPhone" placeholder="Chat with number"><button id="dmBtn" type="button">Chat</button></div><div class="row"><input id="customRoom" placeholder="Or room code"><button id="joinBtn" type="button">Join</button></div></div><div class="row" style="padding:0 10px 10px;gap:6px">
-  <input id="contactLabel" placeholder="Contact name (e.g. Mom)" style="flex:1;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:#0b141a;color:var(--text);font-size:13px">
-  <button id="saveNameBtn" type="button" style="padding:7px 10px;border:0;border-radius:8px;background:var(--hdr);color:var(--text);font-weight:700;cursor:pointer">Save Name</button>
-</div>
-<div class="chats" id="chats"></div></aside><section class="pane"><div class="bar"><div style="display:flex;align-items:center;gap:10px"><button id="backBtn" type="button">&larr;</button><div><div id="roomTitle" style="font-weight:700">Global Lounge</div><div id="status" style="font-size:12px;color:var(--accent)">connecting...</div></div></div></div><div class="msgs" id="msgs"></div><div class="reply" id="replyBar"><span id="replyText"></span><button id="clearReply" type="button" style="background:none;border:0;color:var(--muted);cursor:pointer">x</button></div><form class="composer" id="form"><input id="input" placeholder="Message" autocomplete="off" required><button type="submit">Send</button></form></section></div>
+<style>:root{--bg:#0b141a;--panel:#111b21;--hdr:#202c33;--mine:#005c4b;--theirs:#202c33;--accent:#00a884;--text:#e9edef;--muted:#8696a0;--line:#222e35}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;overflow:hidden}.app{display:grid;grid-template-columns:320px 1fr;width:100%;height:100%}.sidebar{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:var(--hdr);border-bottom:1px solid var(--line)}.bar input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:0;background:var(--panel);color:var(--text);font-size:15px}.box{display:flex;flex-direction:column;gap:6px;padding:10px;border-bottom:1px solid var(--line)}.row{display:flex;gap:6px}.box input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b141a;color:var(--text);font-size:14px}.box button,.call-btn{padding:8px 11px;border:0;border-radius:8px;background:var(--accent);color:#0b141a;font-weight:700;cursor:pointer}.call-btn.hang{background:#ea4335;color:#fff}.chats{overflow:auto;flex:1}.chat{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;align-items:center}.chat.active,.chat:hover{background:#2a3942}.pane{display:flex;flex-direction:column;min-height:0}.msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}.msg{max-width:min(560px,84%);padding:8px 12px;border-radius:10px;background:var(--theirs)}.msg.mine{align-self:flex-end;background:var(--mine)}.who{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:2px}.quote{font-size:12px;padding:5px 8px;border-left:3px solid var(--accent);background:rgba(0,0,0,.22);border-radius:6px;margin-bottom:5px}.meta{font-size:11px;color:var(--muted);display:flex;justify-content:flex-end;gap:6px;margin-top:4px}.rx-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.rx-btn{border:0;border-radius:999px;background:rgba(0,0,0,.25);color:var(--text);font-size:12px;padding:2px 7px;cursor:pointer}.reply{display:none;justify-content:space-between;align-items:center;padding:8px 14px;background:var(--hdr);font-size:13px}.call-stage{display:none;gap:8px;padding:10px;background:#0b141a;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}.call-stage video{width:190px;height:120px;background:#000;border-radius:8px;object-fit:cover}.composer{display:flex;gap:8px;padding:10px 12px;background:var(--hdr)}.composer input{flex:1;padding:11px 14px;border-radius:22px;border:0;background:#2a3942;color:var(--text);font-size:16px}.composer button{padding:0 18px;border-radius:22px;border:0;background:var(--accent);color:#0b141a;font-weight:800;cursor:pointer}#backBtn{display:none;background:none;border:0;color:var(--text);font-size:18px;cursor:pointer}@media(max-width:760px){.app{grid-template-columns:1fr}body.in-chat .sidebar{display:none}body:not(.in-chat) .pane{display:none}body.in-chat #backBtn{display:inline-block}}</style></head>
+<body><div class="app"><aside class="sidebar"><div class="bar"><strong>PulseChat</strong><input id="me" placeholder="Your name" value="Guest"></div><div class="box"><input id="myPhone" placeholder="Your number (e.g. +23276123456)"><div class="row"><input id="targetPhone" placeholder="Chat with number"><button id="dmBtn" type="button">Chat</button></div><div class="row"><input id="groupInput" placeholder="Group name or code"><button id="createGrpBtn" type="button">Make Group</button><button id="joinGrpBtn" type="button">Join</button></div><div class="row"><input id="contactLabel" placeholder="Contact name (e.g. Mom)"><button id="saveNameBtn" type="button">Save</button></div></div><div class="chats" id="chats"></div></aside><section class="pane"><div class="bar"><div style="display:flex;align-items:center;gap:10px"><button id="backBtn" type="button">&larr;</button><div><div id="roomTitle" style="font-weight:700">Pulse AI</div><div id="status" style="font-size:12px;color:var(--accent)">ready</div></div></div><div class="row"><button id="audioCallBtn" class="call-btn" type="button">Audio</button><button id="videoCallBtn" class="call-btn" type="button">Video</button><button id="hangBtn" class="call-btn hang" type="button" style="display:none">End</button></div></div><div class="call-stage" id="callStage"><video id="localVid" autoplay muted playsinline></video><video id="remoteVid" autoplay playsinline></video><span id="callInfo" style="font-size:13px;color:var(--accent)"></span></div><div class="msgs" id="msgs"></div><div class="reply" id="replyBar"><span id="replyText"></span><button id="clearReply" type="button" style="background:none;border:0;color:var(--muted);cursor:pointer">x</button></div><form class="composer" id="form"><input id="input" placeholder="Message" autocomplete="off" required><button type="submit">Send</button></form></section></div>
 <script>
-const ROOMS=[{id:"global",name:"Global Lounge"},{id:"world",name:"World Chat"},{id:"study",name:"Study & Help"},{id:"general",name:"General"}];
-const KEY="pulsechat_contacts_v1";
-let mode="room",room=ROOMS[0].id,target="",msgs=[],quote=null,ws,onlineCount=1;
-let contacts=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||[];}catch{return[];}})();
-const chatsEl=document.getElementById("chats"),msgsEl=document.getElementById("msgs"),meEl=document.getElementById("me"),myPhoneEl=document.getElementById("myPhone"),targetPhoneEl=document.getElementById("targetPhone"),inEl=document.getElementById("input"),stEl=document.getElementById("status");
+const CKEY="pulsechat_contacts_v2",NKEY="pulsechat_names_v1",GKEY="pulsechat_groups_v1",MKEY="pulsechat_my_number_v1",DKEY="pulsechat_name_v1";
+let mode="ai",room="ai",target="",msgs=[],quote=null,ws,onlineCount=1,pc=null,localStream=null;
+let contacts=JSON.parse(localStorage.getItem(CKEY)||"[]"),names=JSON.parse(localStorage.getItem(NKEY)||"{}"),groups=JSON.parse(localStorage.getItem(GKEY)||"[]");
+const chatsEl=document.getElementById("chats"),msgsEl=document.getElementById("msgs"),meEl=document.getElementById("me"),myPhoneEl=document.getElementById("myPhone"),targetPhoneEl=document.getElementById("targetPhone"),groupEl=document.getElementById("groupInput"),lblEl=document.getElementById("contactLabel"),inEl=document.getElementById("input"),stEl=document.getElementById("status");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const digits=n=>String(n||"").replace(/\D/g,"");
-function saveContacts(){localStorage.setItem(KEY,JSON.stringify(contacts.slice(0,30)));}
-function setStatus(){stEl.textContent="online ("+onlineCount+" in chat)";}
-function sendJoin(){
-  if(!ws||ws.readyState!==1)return;
-  ws.send(JSON.stringify({type:"join",mode,room,phone:myPhoneEl.value,target,user:meEl.value||myPhoneEl.value||"Guest"}));
-}
+const slug=g=>String(g||"").toLowerCase().replace(/[^a-z0-9-_]/g,"").slice(0,28);
+const saveAll=()=>{localStorage.setItem(CKEY,JSON.stringify(contacts.slice(0,30)));localStorage.setItem(NKEY,JSON.stringify(names));localStorage.setItem(GKEY,JSON.stringify(groups.slice(0,30)));};
+const labelFor=num=>{const d=digits(num);return names[d]?(names[d]+" (+"+d+")"):("+"+d);};
+const setStatus=t=>{stEl.textContent=t||"online ("+onlineCount+" in chat)";};
+if(!localStorage.getItem(MKEY))localStorage.setItem(MKEY,"+990"+String(Math.floor(1000000+Math.random()*9000000)));
+myPhoneEl.value=localStorage.getItem(MKEY);
+if(localStorage.getItem(DKEY))meEl.value=localStorage.getItem(DKEY);
+const sendJoin=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"join",mode,room,phone:myPhoneEl.value,target,user:meEl.value||myPhoneEl.value||"Guest"}));};
 function renderChats(){
   chatsEl.innerHTML="";
-  contacts.forEach(num=>{
-    const d=document.createElement("div");
-    d.className="chat"+(mode==="dm"&&target===num?" active":"");
-    d.innerHTML=`<span>+${esc(num)}</span><span style="font-size:12px;color:#00a884">DM</span>`;
-    d.onclick=()=>openDm(num);
-    chatsEl.appendChild(d);
-  });
-  ROOMS.forEach(r=>{
-    const d=document.createElement("div");
-    d.className="chat"+(mode==="room"&&room===r.id?" active":"");
-    d.innerHTML=`<span>${esc(r.name)}</span><span style="font-size:12px;color:#8696a0">#${esc(r.id)}</span>`;
-    d.onclick=()=>openRoom(r.id,r.name);
-    chatsEl.appendChild(d);
-  });
+  const ai=document.createElement("div");ai.className="chat"+(mode==="ai"?" active":"");ai.innerHTML=`<span>Pulse AI</span><span style="font-size:12px;color:#00a884">AI</span>`;ai.onclick=openAi;chatsEl.appendChild(ai);
+  contacts.forEach(num=>{const d=document.createElement("div");d.className="chat"+(mode==="dm"&&target===num?" active":"");d.innerHTML=`<span>${esc(labelFor(num))}</span><span style="font-size:12px;color:#00a884">DM</span>`;d.onclick=()=>openDm(num);chatsEl.appendChild(d);});
+  groups.forEach(g=>{const d=document.createElement("div");d.className="chat"+(mode==="group"&&room===g?" active":"");d.innerHTML=`<span>${esc(g)}</span><span style="font-size:12px;color:#8696a0">Group</span>`;d.onclick=()=>openGroup(g);chatsEl.appendChild(d);});
 }
-function openDm(num){
-  const clean=digits(num);
-  if(!digits(myPhoneEl.value)){alert("Enter your own phone number first.");myPhoneEl.focus();return;}
-  if(!clean)return;
-  mode="dm";target=clean;
-  if(!contacts.includes(clean)){contacts.unshift(clean);saveContacts();}
-  document.getElementById("roomTitle").textContent="+"+clean;
-  document.body.classList.add("in-chat");
-  renderChats();sendJoin();
-}
-function openRoom(id,label){
-  mode="room";target="";
-  room=String(id||"global").toLowerCase().replace(/[^a-z0-9-_]/g,"").slice(0,32)||"global";
-  document.getElementById("roomTitle").textContent=label||("#"+room);
-  document.body.classList.add("in-chat");
-  renderChats();sendJoin();
-}
+function openAi(){mode="ai";room="ai";target="";document.getElementById("roomTitle").textContent="Pulse AI";document.body.classList.add("in-chat");renderChats();sendJoin();}
+function openDm(num){const d=digits(num);if(!d)return;mode="dm";target=d;if(!contacts.includes(d)){contacts.unshift(d);saveAll();}lblEl.value=names[d]||"";document.getElementById("roomTitle").textContent=labelFor(d);document.body.classList.add("in-chat");renderChats();sendJoin();}
+function openGroup(g){const s=slug(g);if(!s)return;mode="group";room=s;target="";if(!groups.includes(s)){groups.unshift(s);saveAll();}document.getElementById("roomTitle").textContent="Group: "+s;document.body.classList.add("in-chat");renderChats();sendJoin();}
 function renderMsgs(){
-  const myNum=digits(myPhoneEl.value),me=(meEl.value||"").trim();
-  msgsEl.innerHTML="";
+  const myNum=digits(myPhoneEl.value),me=(meEl.value||"").trim();msgsEl.innerHTML="";
   msgs.forEach(m=>{
-    const mine=(myNum&&m.phone===myNum)||(!myNum&&me&&m.sender===me);
-    const d=document.createElement("div");
-    d.className="msg"+(mine?" mine":"");
+    const mine=m.sender==="Pulse AI"?false:((myNum&&m.phone===myNum)||(!myNum&&me&&m.sender===me));
+    const d=document.createElement("div");d.className="msg"+(mine?" mine":"");
+    const who=m.phone&&names[m.phone]?`${names[m.phone]} (+${m.phone})`:m.sender;
     const rx=Object.entries(m.rx||{}).map(([e,n])=>`<button class="rx-btn" data-id="${m.id}" data-e="${e}">${e} ${n}</button>`).join("");
-    d.innerHTML=`${!mine?`<div class="who">${esc(m.sender)}${m.phone?" (+"+esc(m.phone)+")":""}</div>`:""}${m.quote?`<div class="quote">${esc(m.quote)}</div>`:""}<div>${esc(m.text)}</div><div class="rx-row">${rx}<button class="rx-btn" data-id="${m.id}" data-e="&#128077;">+&#128077;</button><button class="rx-btn" data-id="${m.id}" data-e="&#10084;&#65039;">+&#10084;&#65039;</button></div><div class="meta"><span>${esc(m.time)}</span>${mine?"<span>&#10003;&#10003;</span>":""}</div>`;
-    d.ondblclick=()=>{quote=m.sender+": "+m.text;document.getElementById("replyText").textContent="Replying to "+quote;document.getElementById("replyBar").style.display="flex";inEl.focus();};
+    d.innerHTML=`${!mine?`<div class="who">${esc(who)}</div>`:""}${m.quote?`<div class="quote">${esc(m.quote)}</div>`:""}<div>${esc(m.text)}</div><div class="rx-row">${rx}<button class="rx-btn" data-id="${m.id}" data-e="&#128077;">+&#128077;</button><button class="rx-btn" data-id="${m.id}" data-e="&#10084;&#65039;">+&#10084;&#65039;</button></div><div class="meta"><span>${esc(m.time)}</span>${mine?"<span>&#10003;&#10003;</span>":""}</div>`;
+    d.ondblclick=()=>{quote=who+": "+m.text;document.getElementById("replyText").textContent="Replying to "+quote;document.getElementById("replyBar").style.display="flex";inEl.focus();};
     msgsEl.appendChild(d);
-  });
-  msgsEl.scrollTop=msgsEl.scrollHeight;
+  });msgsEl.scrollTop=msgsEl.scrollHeight;
+}
+async function ensurePc(video){
+  if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:!!video});
+  document.getElementById("localVid").srcObject=localStream;
+  document.getElementById("callStage").style.display="flex";
+  document.getElementById("hangBtn").style.display="inline-block";
+  if(pc)return pc;
+  pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+  pc.ontrack=e=>{document.getElementById("remoteVid").srcObject=e.streams[0];};
+  pc.onicecandidate=e=>{if(e.candidate&&ws&&ws.readyState===1)ws.send(JSON.stringify({type:"signal",data:{candidate:e.candidate}}));};
+  return pc;
+}
+async function startCall(video){
+  if(mode==="ai")return alert("Select a DM or Group first to place a call.");
+  const p=await ensurePc(video);
+  const offer=await p.createOffer();await p.setLocalDescription(offer);
+  ws.send(JSON.stringify({type:"signal",data:{offer,video:!!video}}));
+  document.getElementById("callInfo").textContent=(video?"Video":"Audio")+" calling...";
+}
+function hangUp(){
+  if(pc){pc.close();pc=null;}
+  if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null;}
+  document.getElementById("callStage").style.display="none";
+  document.getElementById("hangBtn").style.display="none";
 }
 function connect(){
   ws=new WebSocket((location.protocol==="https:"?"wss:":"ws:")+"//"+location.host);
-  ws.onopen=sendJoin;
-  ws.onclose=()=>{stEl.textContent="reconnecting...";setTimeout(connect,1500);};
-  ws.onmessage=ev=>{
+  ws.onopen=sendJoin;ws.onclose=()=>{setStatus("reconnecting...");setTimeout(connect,1500);};
+  ws.onmessage=async ev=>{
     const d=JSON.parse(ev.data);
     if(d.type==="history"){msgs=d.messages||[];onlineCount=d.online||1;setStatus();renderMsgs();}
     if(d.type==="presence"){onlineCount=d.online||1;setStatus();}
     if(d.type==="message"){msgs.push(d.entry);renderMsgs();setStatus();}
     if(d.type==="reaction"){const it=msgs.find(x=>x.id===d.id);if(it){it.rx=d.rx;renderMsgs();}}
-    if(d.type==="typing"){stEl.textContent=d.user+" is typing...";clearTimeout(window.__t);window.__t=setTimeout(setStatus,1200);}
+    if(d.type==="typing"){setStatus(d.user+" is typing...");clearTimeout(window.__t);window.__t=setTimeout(()=>setStatus(),1200);}
+    if(d.type==="signal"){
+      const s=d.data;
+      if(s.offer){const p=await ensurePc(!!s.video);await p.setRemoteDescription(s.offer);const ans=await p.createAnswer();await p.setLocalDescription(ans);ws.send(JSON.stringify({type:"signal",data:{answer:ans}}));document.getElementById("callInfo").textContent="Connected";}
+      else if(s.answer&&pc){await pc.setRemoteDescription(s.answer);document.getElementById("callInfo").textContent="Connected";}
+      else if(s.candidate&&pc){try{await pc.addIceCandidate(s.candidate);}catch{}}
+    }
   };
 }
+myPhoneEl.onchange=()=>{localStorage.setItem(MKEY,myPhoneEl.value.trim());sendJoin();};
+meEl.onchange=()=>{localStorage.setItem(DKEY,meEl.value.trim());sendJoin();renderMsgs();};
 document.getElementById("dmBtn").onclick=()=>openDm(targetPhoneEl.value);
-document.getElementById("joinBtn").onclick=()=>{const v=document.getElementById("customRoom").value.trim();if(v)openRoom(v);};
+document.getElementById("createGrpBtn").onclick=()=>openGroup(groupEl.value);
+document.getElementById("joinGrpBtn").onclick=()=>openGroup(groupEl.value);
+document.getElementById("saveNameBtn").onclick=()=>{const k=digits(target||targetPhoneEl.value);if(!k)return alert("Pick or type a number first.");const v=lblEl.value.trim();if(v)names[k]=v;else delete names[k];saveAll();renderChats();if(mode==="dm")document.getElementById("roomTitle").textContent=labelFor(target);renderMsgs();};
+document.getElementById("audioCallBtn").onclick=()=>startCall(false);
+document.getElementById("videoCallBtn").onclick=()=>startCall(true);
+document.getElementById("hangBtn").onclick=hangUp;
 msgsEl.onclick=e=>{const b=e.target.closest(".rx-btn");if(b&&ws&&ws.readyState===1)ws.send(JSON.stringify({type:"react",id:b.dataset.id,emoji:b.dataset.e}));};
 document.getElementById("clearReply").onclick=()=>{quote=null;document.getElementById("replyBar").style.display="none";};
 document.getElementById("backBtn").onclick=()=>document.body.classList.remove("in-chat");
 inEl.oninput=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"typing",user:meEl.value||myPhoneEl.value||"Guest"}));};
-document.getElementById("form").onsubmit=e=>{
-  e.preventDefault();
-  const t=inEl.value.trim();if(!t||!ws||ws.readyState!==1)return;
-  ws.send(JSON.stringify({type:"message",sender:(meEl.value||myPhoneEl.value||"Guest").trim(),text:t,quote}));
-  quote=null;document.getElementById("replyBar").style.display="none";inEl.value="";
+document.getElementById("form").onsubmit=async e=>{
+  e.preventDefault();const t=inEl.value.trim();if(!t)return;
+  const sender=(meEl.value||myPhoneEl.value||"Guest").trim();
+  if(mode==="ai"){
+    msgs.push({id:Date.now().toString(36),sender,phone:digits(myPhoneEl.value),text:t,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),rx:{}});
+    renderMsgs();inEl.value="";setStatus("Pulse AI thinking...");
+    const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:t})});
+    const j=await r.json();
+    msgs.push({id:(Date.now()+1).toString(36),sender:"Pulse AI",phone:"",text:j.reply,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),rx:{}});
+    renderMsgs();setStatus("ready");return;
+  }
+  if(!ws||ws.readyState!==1)return;
+  ws.send(JSON.stringify({type:"message",sender,text:t,quote}));quote=null;document.getElementById("replyBar").style.display="none";inEl.value="";
 };
 renderChats();connect();
-</script><script>
-(function(){
-  const NK="pulsechat_my_number_v1", DK="pulsechat_name_v1";
-  const pEl=document.getElementById("myPhone"), nEl=document.getElementById("me");
-  if(pEl && !pEl.value.trim()){
-    let saved=localStorage.getItem(NK);
-    if(!saved){ saved="+990"+String(Math.floor(1000000+Math.random()*9000000)); localStorage.setItem(NK,saved); }
-    pEl.value=saved;
-    pEl.addEventListener("change",()=>localStorage.setItem(NK,pEl.value.trim()));
-  }
-  if(nEl){
-    const dn=localStorage.getItem(DK);
-    if(dn && nEl.value==="Guest") nEl.value=dn;
-    nEl.addEventListener("change",()=>localStorage.setItem(DK,nEl.value.trim()));
-  }
-})();
-</script>
-<script>
-(function(){
-  const NK="pulsechat_names_v1", DK="pulsechat_name_v1";
-  const meEl=document.getElementById("me"), tEl=document.getElementById("targetPhone"), lEl=document.getElementById("contactLabel"), bEl=document.getElementById("saveNameBtn"), titleEl=document.getElementById("roomTitle");
-  const d=n=>String(n||"").replace(/\D/g,"");
-  const load=()=>{try{return JSON.parse(localStorage.getItem(NK))||{};}catch{return{};}};
-  const save=(o)=>localStorage.setItem(NK,JSON.stringify(o));
-  function fmt(num,fallback){const k=d(num),map=load(),lbl=(map[k]||"").trim();return lbl?(lbl+" (+"+k+")"):(fallback||(k?"+"+k:"Guest"));}
-  function syncHeader(){
-    if(typeof mode!=="undefined"&&mode==="dm"&&target&&titleEl) titleEl.textContent=fmt(target);
-    if(lEl&&tEl){const map=load();lEl.value=map[d(tEl.value)]||"";}
-  }
-  if(meEl){
-    const savedMe=localStorage.getItem(DK);
-    if(savedMe) meEl.value=savedMe;
-    const applyMe=()=>{localStorage.setItem(DK,(meEl.value||"").trim());if(typeof sendJoin==="function")sendJoin();if(typeof renderMsgs==="function")renderMsgs();};
-    meEl.addEventListener("change",applyMe);meEl.addEventListener("input",applyMe);
-  }
-  if(bEl) bEl.onclick=()=>{
-    const k=d((typeof target!=="undefined"&&target)||tEl?.value);
-    if(!k)return alert("Pick or enter a phone number first.");
-    const map=load(),val=(lEl?.value||"").trim();
-    if(val)map[k]=val;else delete map[k];
-    save(map);
-    if(typeof renderChats==="function"){
-      const orig=renderChats;
-      renderChats=function(){orig();document.querySelectorAll("#chats .chat").forEach(el=>{const m=el.textContent.match(/\+(\d+)/);if(m){const lbl=load()[m[1]];if(lbl)el.firstElementChild.textContent=lbl+" (+"+m[1]+")";}});};
-      renderChats();
-    }
-    syncHeader();
-    if(typeof renderMsgs==="function"){
-      const origM=renderMsgs;
-      renderMsgs=function(){origM();document.querySelectorAll("#msgs .who").forEach(w=>{const m=w.textContent.match(/\+(\d+)/);if(m){const lbl=load()[m[1]];if(lbl)w.textContent=lbl+" (+"+m[1]+")";}});};
-      renderMsgs();
-    }
-  };
-  if(tEl) tEl.addEventListener("input",syncHeader);
-  document.addEventListener("click",e=>{if(e.target.closest("#chats .chat, #dmBtn"))setTimeout(syncHeader,60);});
-  setTimeout(()=>{if(bEl)bEl.click();},250);
-})();
-</script>
-</body></html>
+</script></body></html>
