@@ -37,7 +37,7 @@ const server=http.createServer(async(req,res)=>{
   fs.readFile(idx,(e,d)=>{if(e){res.writeHead(500);return res.end("Error");}res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(d);});
 });
 
-const wss=new WebSocketServer({server,maxPayload:64*1024});
+const wss=new WebSocketServer({server,maxPayload: 524288});
 const sendRoom=(r,p,skipWs=null)=>{const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c!==skipWs&&c.readyState===1&&c.room===r)c.send(raw);});};
 const sendToPhone=(phone,p)=>{const d=cleanNum(phone);if(!d)return;const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c.readyState===1&&c.phone===d)c.send(raw);});};
 const broadcastAll=(p)=>{const raw=JSON.stringify(p);wss.clients.forEach(c=>{if(c.readyState===1)c.send(raw);});};
@@ -85,11 +85,11 @@ wss.on("connection",ws=>{
       const senderPhone=cleanNum(m.senderPhone||ws.phone);
       const targetPhone=cleanNum(m.targetPhone);
       const r=(m.mode==="dm"&&senderPhone&&targetPhone)?makeDmKey(senderPhone,targetPhone):ws.room;
-      const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),sender:String(m.sender||senderPhone||"Guest").trim().slice(0,24)||"Guest",phone:senderPhone,text:t.slice(0,2000),quote:m.quote||null,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),rx:{}};
+      const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),sender:String(m.sender||senderPhone||"Guest").trim().slice(0,24)||"Guest",phone:senderPhone,avatar:typeof m.avatar==="string"?m.avatar.slice(0,180000):"",text:t.slice(0,2000),quote:m.quote||null,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),rx:{}};
       history[r]=history[r]||[];history[r].push(entry);if(history[r].length>200)history[r].shift();
       sendRoom(r,{type:"message",room:r,entry});
       if(m.mode==="dm"&&targetPhone&&targetPhone!==senderPhone){
-        sendToPhone(targetPhone,{type:"incoming_dm",room:r,fromPhone:senderPhone,fromName:entry.sender,entry});
+        sendToPhone(targetPhone,{type:"incoming_dm",room:r,fromphone:senderPhone,avatar:typeof m.avatar==="string"?m.avatar.slice(0,180000):"",fromName:entry.sender,entry});
       }
     }else if(m.type==="react"){
       const r=ws.room,it=(history[r]||[]).find(x=>x.id===m.id);if(!it)return;

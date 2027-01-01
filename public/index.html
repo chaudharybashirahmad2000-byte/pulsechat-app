@@ -108,7 +108,12 @@ input,select{flex:1;min-width:0;padding:9px 11px;border-radius:10px;border:1px s
         <div class="row"><input id="groupInput" placeholder="Group name or code"><button id="createGrpBtn" class="btn ghost" type="button">Make</button><button id="joinGrpBtn" class="btn" type="button">Join</button></div>
         <div class="row"><input id="contactLabel" placeholder="Contact name (e.g. Mom)"><button id="saveNameBtn" class="btn ghost" type="button">Save</button></div>
       </div>
-      <div class="list" id="chats"></div>
+      <div class="row" style="padding:0 10px 8px;gap:6px">
+  <button id="myAvatarBtn" class="btn ghost" type="button" style="flex:1">My Photo</button>
+  <button id="contactAvatarBtn" class="btn ghost" type="button" style="flex:1">Number Photo</button>
+  <input id="avatarFile" type="file" accept="image/*" style="display:none">
+</div>
+<div class="list" id="chats"></div>
     </div>
     <div id="updatesPanel" style="display:none;flex-direction:column;flex:1;min-height:0">
       <div class="box">
@@ -218,7 +223,7 @@ function renderMsgs(){
 }
 function startCallTimer(){
   clearInterval(callTick);callSeconds=0;
-  callTick=setInterval(()=>{callSeconds++;const m=String(Math.floor(callSeconds/60)).padStart(2,"0"),s=String(callSeconds%60).padStart(2,"0");document.getElementById("callTimer").textContent=`In call · ${m}:${s}`;},1000);
+  callTick=setInterval(()=>{callSeconds++;const m=String(Math.floor(callSeconds/60)).padStart(2,"0"),s=String(callSeconds%60).padStart(2,"0");document.getElementById("callTimer").textContent=`In call Â· ${m}:${s}`;},1000);
 }
 async function ensurePc(video){
   muted=false;camOff=!video;
@@ -320,4 +325,158 @@ document.getElementById("form").onsubmit=async e=>{
   quote=null;document.getElementById("replyBar").style.display="none";inEl.value="";
 };
 renderChats();renderStatuses();openAi();connect();
-</script></body></html>
+</script><script>
+(function () {
+  const MAP_KEY = "pulsechat_avatars_v1";
+  const MY_KEY = "pulsechat_my_avatar_v1";
+  let pickMode = "contact";
+
+  const digitsOnly = (v) => String(v || "").replace(/\D/g, "");
+  const readMap = () => {
+    try { return JSON.parse(localStorage.getItem(MAP_KEY) || "{}"); }
+    catch { return {}; }
+  };
+  const writeMap = (obj) => {
+    try { localStorage.setItem(MAP_KEY, JSON.stringify(obj)); } catch {}
+  };
+
+  function makeSquareAvatar(file, done) {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 128;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        done(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+
+  function applyAvatarElement(el, dataUrl, fallbackText) {
+    if (!el) return;
+    if (dataUrl) {
+      let img = el.querySelector("img.pc-av-img");
+      if (!img) {
+        el.textContent = "";
+        img = document.createElement("img");
+        img.className = "pc-av-img";
+        img.alt = "";
+        img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;";
+        el.appendChild(img);
+      }
+      if (img.src !== dataUrl) img.src = dataUrl;
+    } else if (!el.querySelector("img.pc-av-img") && fallbackText) {
+      el.textContent = fallbackText;
+    }
+  }
+
+  function syncAvatars() {
+    const map = readMap();
+    const myAv = localStorage.getItem(MY_KEY) || "";
+    const targetInput = document.getElementById("targetPhone");
+    const roomTitle = document.getElementById("roomTitle");
+    const hdrAv = document.getElementById("hdrAvatar");
+
+    const titleText = roomTitle ? roomTitle.textContent : "";
+    const titleMatch = titleText.match(/\+(\d+)/);
+    const activeNum = titleMatch ? titleMatch[1] : digitsOnly(targetInput && targetInput.value);
+
+    if (hdrAv) {
+      if (titleText.indexOf("Pulse AI") !== -1) {
+        applyAvatarElement(hdrAv, myAv, "AI");
+      } else if (activeNum && map[activeNum]) {
+        applyAvatarElement(hdrAv, map[activeNum], activeNum.slice(0, 2));
+      }
+    }
+
+    document.querySelectorAll("#chats .item").forEach((item) => {
+      const av = item.querySelector(".avatar");
+      if (!av) return;
+      const txt = item.textContent || "";
+      if (txt.indexOf("Pulse AI") !== -1) {
+        if (myAv) applyAvatarElement(av, myAv, "AI");
+        return;
+      }
+      const m = txt.match(/\+(\d+)/);
+      if (m && map[m[1]]) {
+        applyAvatarElement(av, map[m[1]], m[1].slice(0, 2));
+      }
+    });
+
+    document.querySelectorAll("#msgs .msg .who").forEach((who) => {
+      const m = (who.textContent || "").match(/\+(\d+)/);
+      if (!m || !map[m[1]]) return;
+      if (who.querySelector("img.pc-msg-av")) return;
+      const img = document.createElement("img");
+      img.className = "pc-msg-av";
+      img.src = map[m[1]];
+      img.alt = "";
+      img.style.cssText = "width:16px;height:16px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:5px;";
+      who.prepend(img);
+    });
+  }
+
+  const fileInput = document.getElementById("avatarFile");
+  const myBtn = document.getElementById("myAvatarBtn");
+  const contactBtn = document.getElementById("contactAvatarBtn");
+
+  if (myBtn && fileInput) {
+    myBtn.addEventListener("click", () => {
+      pickMode = "me";
+      fileInput.click();
+    });
+  }
+
+  if (contactBtn && fileInput) {
+    contactBtn.addEventListener("click", () => {
+      const targetInput = document.getElementById("targetPhone");
+      const roomTitle = document.getElementById("roomTitle");
+      const m = (roomTitle && roomTitle.textContent || "").match(/\+(\d+)/);
+      const num = (m && m[1]) || digitsOnly(targetInput && targetInput.value);
+      if (!num) {
+        alert("Enter or pick a phone number first.");
+        return;
+      }
+      pickMode = "contact";
+      fileInput.click();
+    });
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      makeSquareAvatar(file, (dataUrl) => {
+        if (pickMode === "me") {
+          try { localStorage.setItem(MY_KEY, dataUrl); } catch {}
+        } else {
+          const targetInput = document.getElementById("targetPhone");
+          const roomTitle = document.getElementById("roomTitle");
+          const m = (roomTitle && roomTitle.textContent || "").match(/\+(\d+)/);
+          const num = (m && m[1]) || digitsOnly(targetInput && targetInput.value);
+          if (num) {
+            const map = readMap();
+            map[num] = dataUrl;
+            writeMap(map);
+          }
+        }
+        fileInput.value = "";
+        syncAvatars();
+      });
+    });
+  }
+
+  document.addEventListener("click", () => setTimeout(syncAvatars, 80));
+  setInterval(syncAvatars, 1000);
+})();
+</script>
+</body></html>
